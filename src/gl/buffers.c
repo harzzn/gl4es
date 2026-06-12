@@ -698,16 +698,24 @@ void bindBuffer(GLenum target, GLuint buffer)
 {
     LOAD_GLES(glBindBuffer);
     if(target==GL_ARRAY_BUFFER) {
+#ifndef __EMSCRIPTEN__
+        // On Emscripten the binding tracked by the GL JS library can diverge
+        // from this cache (FULL_ES2 emulation rebinds behind gl4es' back and
+        // the browser context survives a video restart while glstate is
+        // recreated), so the real call must always be issued.
         if(glstate->bind_buffer.array == buffer)
             return;
+#endif
         DBG(printf("Bind buffer %d to GL_ARRAY_BUFFER\n", buffer);)
         glstate->bind_buffer.array = buffer;
         gles_glBindBuffer(target, buffer);
-        
+
     } else if (target==GL_ELEMENT_ARRAY_BUFFER) {
         glstate->bind_buffer.want_index = buffer;
+#ifndef __EMSCRIPTEN__
         if(glstate->bind_buffer.index == buffer)
             return;
+#endif
         glstate->bind_buffer.index = buffer;
         DBG(printf("Bind buffer %d to GL_ELEMENT_ARRAY_BUFFER\n", buffer);)
         gles_glBindBuffer(target, buffer);
